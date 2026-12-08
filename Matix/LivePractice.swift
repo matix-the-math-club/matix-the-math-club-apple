@@ -7,17 +7,18 @@ import ActivityKit
 /// On the Mac (no Dynamic Island) every call does nothing.
 @MainActor
 enum LivePractice {
-    static func update(title: String, progress: Double, points: Int, streak: Int) {
+    /// A Math Learn round is running.
+    static func update(title: String, progress: Double, points: Int, streak: Int, result: String) {
         #if os(iOS)
-        guard ActivityAuthorizationInfo().areActivitiesEnabled else { return }
-        let state = PracticeAttributes.ContentState(progress: min(max(progress, 0), 1), points: points, streak: streak)
-        let content = ActivityContent(state: state, staleDate: Date(timeIntervalSinceNow: 10 * 60))
-        if let running = Activity<PracticeAttributes>.activities.first, running.attributes.title == title {
-            Task { await running.update(content) }
-        } else {
-            end()
-            _ = try? Activity.request(attributes: PracticeAttributes(title: title), content: content)
-        }
+        show(.init(inRound: true, title: title, progress: min(max(progress, 0), 1),
+                   points: points, streak: streak, result: result))
+        #endif
+    }
+
+    /// Matix is open but no round is running: the island shows the Matix logo.
+    static func idle() {
+        #if os(iOS)
+        show(.init(inRound: false, title: "Matix", progress: 0, points: 0, streak: 0, result: ""))
         #endif
     }
 
@@ -28,4 +29,16 @@ enum LivePractice {
         }
         #endif
     }
+
+    #if os(iOS)
+    private static func show(_ state: PracticeAttributes.ContentState) {
+        guard ActivityAuthorizationInfo().areActivitiesEnabled else { return }
+        let content = ActivityContent(state: state, staleDate: nil)
+        if let running = Activity<PracticeAttributes>.activities.first {
+            Task { await running.update(content) }
+        } else {
+            _ = try? Activity.request(attributes: PracticeAttributes(), content: content)
+        }
+    }
+    #endif
 }

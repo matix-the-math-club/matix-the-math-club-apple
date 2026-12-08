@@ -14,6 +14,9 @@ typealias PlatformRepresentable = NSViewRepresentable
 final class ShellState: ObservableObject {
     @Published var loading = true
     @Published var failed = false
+    /// The page's own background colour, used for the areas around it (status bar, home indicator).
+    @Published var pageColor: Color = .black
+    @Published var pageIsLight = false
     weak var webView: WKWebView?
     /// A chat to open once the page is ready (from tapping a notification).
     var pendingOpenChat: String?
@@ -50,6 +53,21 @@ final class ShellState: ObservableObject {
     }
 
     func pageReloaded() { bridgeReady = false }
+
+    #if os(iOS)
+    func setPageColor(_ color: UIColor?) {
+        guard let color else { return }
+        var r: CGFloat = 0, g: CGFloat = 0, b: CGFloat = 0, a: CGFloat = 0
+        guard color.getRed(&r, green: &g, blue: &b, alpha: &a), a > 0.5 else { return }
+        pageColor = Color(color); pageIsLight = 0.299 * r + 0.587 * g + 0.114 * b > 0.6
+    }
+    #else
+    func setPageColor(_ color: NSColor?) {
+        guard let c = color?.usingColorSpace(.sRGB), c.alphaComponent > 0.5 else { return }
+        pageColor = Color(c)
+        pageIsLight = 0.299 * c.redComponent + 0.587 * c.greenComponent + 0.114 * c.blueComponent > 0.6
+    }
+    #endif
 }
 
 /// The web app inside a WKWebView: the Swift version of Android's MainActivity.
@@ -82,6 +100,9 @@ struct WebShell: PlatformRepresentable {
         """
         config.userContentController.addUserScript(WKUserScript(source: shim, injectionTime: .atDocumentStart, forMainFrameOnly: true))
         config.userContentController.add(context.coordinator, name: "matix")
+        // Let the page draw to the screen edges; its own CSS keeps the dock above the home indicator.
+        let edges = "(function(){var v=document.querySelector('meta[name=viewport]');if(v&&!/viewport-fit/.test(v.content))v.content+=', viewport-fit=cover';})();"
+        config.userContentController.addUserScript(WKUserScript(source: edges, injectionTime: .atDocumentEnd, forMainFrameOnly: true))
 
         let web = WKWebView(frame: .zero, configuration: config)
         web.navigationDelegate = context.coordinator
@@ -89,8 +110,8 @@ struct WebShell: PlatformRepresentable {
         web.allowsBackForwardNavigationGestures = true
         #if os(iOS)
         web.isOpaque = false
-        web.backgroundColor = .black
-        web.scrollView.backgroundColor = .black
+        web.backgroundColor = .clear
+        web.scrollView.backgroundColor = .clear
         web.scrollView.bounces = false
         web.scrollView.contentInsetAdjustmentBehavior = .never
         #else
@@ -100,6 +121,11 @@ struct WebShell: PlatformRepresentable {
         if #available(iOS 16.4, macOS 13.3, *) { web.isInspectable = true }
         #endif
         state.webView = web
+        // Follow the page's background so the bars around it match the theme (light or dark).
+        context.coordinator.colorWatch = web.observe(\.underPageBackgroundColor, options: [.initial, .new]) { [state] web, _ in
+            let color = web.underPageBackgroundColor
+            Task { @MainActor in state.setPageColor(color) }
+        }
         web.load(URLRequest(url: AppScheme.startURL))
         return web
     }
@@ -115,6 +141,7 @@ struct WebShell: PlatformRepresentable {
     @MainActor
     final class Coordinator: NSObject, WKNavigationDelegate, WKUIDelegate, WKScriptMessageHandler {
         let state: ShellState
+        var colorWatch: NSKeyValueObservation?
         init(state: ShellState) { self.state = state }
 
         // MARK: Page → native (the "MatixAndroid" channel)
@@ -128,7 +155,7 @@ struct WebShell: PlatformRepresentable {
             func num(_ key: String) -> Double { (m[key] as? NSNumber)?.doubleValue ?? 0 }
 
             switch type {
-            case "hello": state.pageSaidHello()
+            case "hello": state.pageSaidHello(); LivePractice.idle()
             case "state": state.sendNotifyState("state")
             case "ask":
                 Task {
@@ -147,9 +174,9 @@ struct WebShell: PlatformRepresentable {
                 // Math Learn round progress, shown in the Dynamic Island (iPhone only).
                 if (m["on"] as? Bool) == true {
                     LivePractice.update(title: str("title") ?? "Math Learn", progress: num("progress"),
-                                        points: Int(num("points")), streak: Int(num("streak")))
+                                        points: Int(num("points")), streak: Int(num("streak")), result: str("result") ?? "")
                 } else {
-                    LivePractice.end()
+                    LivePractice.idle()
                 }
             default: break
             }

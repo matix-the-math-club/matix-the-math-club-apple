@@ -3,16 +3,19 @@ import ActivityKit
 import AppIntents
 import Foundation
 
-/// What the Dynamic Island / Lock Screen shows while you are in a Math Learn round.
+/// What the Dynamic Island / Lock Screen shows for Matix.
 /// Shared by the app (which starts and updates it) and the widget (which draws it).
 struct PracticeAttributes: ActivityAttributes {
     struct ContentState: Codable, Hashable {
+        /// false: just the Matix logo (the app is open but no round is running).
+        var inRound: Bool
+        var title: String      // e.g. "Fractions"
         var progress: Double   // 0...1 through the round
         var points: Int
         var streak: Int
-        var done: Bool = false
+        /// The last answer: "ok" (correct), "no" (incorrect) or "" (not answered yet).
+        var result: String
     }
-    var title: String          // e.g. "Fractions"
 }
 
 /// The "End" button inside the expanded Dynamic Island. Runs without opening the app.

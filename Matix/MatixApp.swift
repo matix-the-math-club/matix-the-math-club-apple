@@ -40,16 +40,20 @@ struct RootView: View {
 
     var body: some View {
         ZStack {
-            Color.black.ignoresSafeArea()
-            // Stays inside the safe area, so the page clears the Dynamic Island, the home
-            // indicator and the hinge/cut-outs of a folding iPhone; it re-lays out on every resize.
+            shell.pageColor.ignoresSafeArea()
+            // The area around the page (behind the status bar and Dynamic Island, and beside it on a
+            // folding iPhone) is painted in the page's own colour, so there are no bars or cut corners.
             WebShell(state: shell)
+                // The page runs to the bottom edge (its own dock keeps clear of the home indicator).
+                .ignoresSafeArea(.container, edges: .bottom)
             if shell.loading { Splash().transition(.opacity) }
             if shell.failed { LoadError { shell.reload() }.transition(.opacity) }
         }
         .animation(.easeOut(duration: 0.25), value: shell.loading)
         .animation(.easeOut(duration: 0.25), value: shell.failed)
-        .preferredColorScheme(.dark)
+        .animation(.easeOut(duration: 0.2), value: shell.pageIsLight)
+        // Dark status-bar text on a light page, light text on a dark one.
+        .preferredColorScheme(shell.pageIsLight ? .light : .dark)
     }
 }
 
@@ -118,6 +122,8 @@ final class AppDelegate: NSObject, PlatformAppDelegate, UNUserNotificationCenter
     func application(_ application: UIApplication, didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]? = nil) -> Bool {
         start(); return true
     }
+    /// Closing Matix removes its Dynamic Island.
+    func applicationWillTerminate(_ application: UIApplication) { Task { @MainActor in LivePractice.end() } }
     #else
     func applicationDidFinishLaunching(_ notification: Notification) { start() }
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool { true }

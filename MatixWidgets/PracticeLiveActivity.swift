@@ -8,68 +8,137 @@ struct MatixWidgets: WidgetBundle {
     var body: some Widget { PracticeLiveActivity() }
 }
 
-private let matixOrange = Color(red: 1.0, green: 0.55, blue: 0.1)
+private let matixOrange = Color(red: 0.976, green: 0.451, blue: 0.086)
+private let openURL = URL(string: "matix://open/learn")!
+private typealias RoundState = PracticeAttributes.ContentState
 
-/// The Math Learn round in the Dynamic Island and on the Lock Screen.
+/// Matix in the Dynamic Island and on the Lock Screen:
+/// the logo while the app is open, and the round (with correct / incorrect) during Math Learn.
 struct PracticeLiveActivity: Widget {
     var body: some WidgetConfiguration {
         ActivityConfiguration(for: PracticeAttributes.self) { context in
             // Lock Screen / banner
             HStack(spacing: 14) {
-                Ring(progress: context.state.progress).frame(width: 46, height: 46)
-                VStack(alignment: .leading, spacing: 4) {
-                    Text(context.attributes.title).font(.headline).lineLimit(1)
-                    Stats(state: context.state)
+                if context.state.inRound {
+                    Ring(progress: context.state.progress).frame(width: 46, height: 46)
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text(context.state.title).font(.headline).lineLimit(1)
+                        Stats(state: context.state)
+                    }
+                    Spacer(minLength: 0)
+                    ResultBadge(result: context.state.result, size: 34)
+                } else {
+                    Logo(size: 46)
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("Matix").font(.headline)
+                        Text("Ready to math").font(.subheadline).foregroundStyle(.secondary)
+                    }
+                    Spacer(minLength: 0)
                 }
-                Spacer(minLength: 0)
             }
             .padding(16)
             .activityBackgroundTint(.black.opacity(0.55))
             .activitySystemActionForegroundColor(.white)
-            .widgetURL(URL(string: "matix://open/learn"))
+            .widgetURL(openURL)
         } dynamicIsland: { context in
-            DynamicIsland {
+            let s = context.state
+            return DynamicIsland {
                 DynamicIslandExpandedRegion(.leading) {
-                    Ring(progress: context.state.progress).frame(width: 44, height: 44).padding(.leading, 4)
+                    Group {
+                        if s.inRound { Ring(progress: s.progress).frame(width: 44, height: 44) } else { Logo(size: 44) }
+                    }
+                    .padding(.leading, 4)
                 }
                 DynamicIslandExpandedRegion(.center) {
                     VStack(spacing: 2) {
-                        Text(context.attributes.title).font(.headline).lineLimit(1)
-                        Stats(state: context.state)
+                        Text(s.title).font(.headline).lineLimit(1)
+                        if s.inRound { Stats(state: s) } else { Text("Ready to math").font(.subheadline).foregroundStyle(.secondary) }
                     }
                 }
                 DynamicIslandExpandedRegion(.trailing) {
-                    Text("\(Int(context.state.progress * 100))%").font(.title3.bold().monospacedDigit()).foregroundStyle(matixOrange)
+                    if s.inRound {
+                        if s.result.isEmpty {
+                            Text("\(Int(s.progress * 100))%").font(.title3.bold().monospacedDigit()).foregroundStyle(matixOrange)
+                        } else {
+                            ResultBadge(result: s.result, size: 34)
+                        }
+                    }
                 }
                 DynamicIslandExpandedRegion(.bottom) {
-                    HStack(spacing: 10) {
-                        // Tapping "Continue" opens the app on the round; "End" stops it without opening the app.
-                        Link(destination: URL(string: "matix://open/learn")!) {
-                            Label("Continue", systemImage: "play.fill").frame(maxWidth: .infinity)
+                    if s.inRound {
+                        VStack(spacing: 8) {
+                            if !s.result.isEmpty {
+                                Text(s.result == "ok" ? "Correct!" : "Incorrect")
+                                    .font(.subheadline.bold())
+                                    .foregroundStyle(s.result == "ok" ? Color.green : Color.red)
+                            }
+                            HStack(spacing: 10) {
+                                // "Continue" opens the app on the round; "End" stops it without opening the app.
+                                Link(destination: openURL) {
+                                    Label("Continue", systemImage: "play.fill").frame(maxWidth: .infinity)
+                                }
+                                .buttonStyle(.borderedProminent).tint(matixOrange)
+                                Button(intent: EndPracticeIntent()) {
+                                    Label("End", systemImage: "xmark").frame(maxWidth: .infinity)
+                                }
+                                .buttonStyle(.bordered).tint(.white)
+                            }
+                        }
+                        .font(.subheadline.weight(.semibold))
+                    } else {
+                        Link(destination: openURL) {
+                            Label("Open Matix", systemImage: "arrow.up.forward.app.fill").frame(maxWidth: .infinity)
                         }
                         .buttonStyle(.borderedProminent).tint(matixOrange)
-                        Button(intent: EndPracticeIntent()) {
-                            Label("End", systemImage: "xmark").frame(maxWidth: .infinity)
-                        }
-                        .buttonStyle(.bordered).tint(.white)
+                        .font(.subheadline.weight(.semibold))
                     }
-                    .font(.subheadline.weight(.semibold))
                 }
             } compactLeading: {
-                Ring(progress: context.state.progress, line: 3).frame(width: 20, height: 20)
+                if s.inRound { Ring(progress: s.progress, line: 3).frame(width: 20, height: 20) } else { Logo(size: 22) }
             } compactTrailing: {
-                Text("🔥\(context.state.streak)").font(.caption.bold().monospacedDigit())
+                if !s.inRound {
+                    Text("MATIX").font(.caption2.weight(.heavy)).foregroundStyle(matixOrange)
+                } else if s.result.isEmpty {
+                    Text("🔥\(s.streak)").font(.caption.bold().monospacedDigit())
+                } else {
+                    ResultBadge(result: s.result, size: 20)
+                }
             } minimal: {
-                Ring(progress: context.state.progress, line: 3).frame(width: 20, height: 20)
+                if s.inRound && !s.result.isEmpty { ResultBadge(result: s.result, size: 20) }
+                else if s.inRound { Ring(progress: s.progress, line: 3).frame(width: 20, height: 20) }
+                else { Logo(size: 22) }
             }
-            .keylineTint(matixOrange)
-            .widgetURL(URL(string: "matix://open/learn"))
+            .keylineTint(s.result == "ok" ? .green : s.result == "no" ? .red : matixOrange)
+            .widgetURL(openURL)
+        }
+    }
+}
+
+/// The Matix logo tile.
+private struct Logo: View {
+    let size: CGFloat
+    var body: some View {
+        Image("Logo").resizable().scaledToFit()
+            .frame(width: size, height: size)
+            .clipShape(RoundedRectangle(cornerRadius: size * 0.24, style: .continuous))
+    }
+}
+
+/// Green tick for a correct answer, red cross for an incorrect one.
+private struct ResultBadge: View {
+    let result: String
+    let size: CGFloat
+    var body: some View {
+        if result == "ok" {
+            Image(systemName: "checkmark.circle.fill").resizable().frame(width: size, height: size).foregroundStyle(.green)
+        } else if result == "no" {
+            Image(systemName: "xmark.circle.fill").resizable().frame(width: size, height: size).foregroundStyle(.red)
         }
     }
 }
 
 private struct Stats: View {
-    let state: PracticeAttributes.ContentState
+    let state: RoundState
     var body: some View {
         HStack(spacing: 10) {
             Label("\(state.points)", systemImage: "star.fill").foregroundStyle(.yellow)
