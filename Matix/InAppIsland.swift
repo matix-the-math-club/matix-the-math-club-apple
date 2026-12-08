@@ -7,6 +7,7 @@ struct IslandInfo: Equatable {
     var progress = 0.0   // 0...1 through the round
     var points = 0
     var streak = 0
+    var stats = true     // false in the level check, which has no points or streak
     var result = ""      // "ok" (correct), "no" (incorrect) or "" (not answered yet)
 }
 
@@ -48,7 +49,7 @@ struct InAppIsland: View {
                 HStack {
                     Ring(progress: info.progress).frame(width: 18, height: 18)
                     Spacer()
-                    Text("🔥\(info.streak)").font(.caption2.bold().monospacedDigit()).foregroundStyle(.white)
+                    Text(info.stats ? "🔥\(info.streak)" : "\(Int((info.progress * 100).rounded()))%").font(.caption2.bold().monospacedDigit()).foregroundStyle(.white)
                         .lineLimit(1).fixedSize()
                 }
                 .padding(.horizontal, 7)
@@ -69,7 +70,7 @@ struct InAppIsland: View {
                             .resizable().frame(width: 38, height: 38).foregroundStyle(tint)
                         VStack(alignment: .leading, spacing: 1) {
                             Text(ok ? "Correct!" : "Incorrect").font(.headline).foregroundStyle(tint)
-                            Text("⭐ \(info.points)   🔥 \(info.streak)").font(.subheadline.monospacedDigit())
+                            Text(info.stats ? "⭐ \(info.points)   🔥 \(info.streak)" : (ok ? "Nice one" : "Keep going")).font(.subheadline.monospacedDigit())
                                 .foregroundStyle(.white.opacity(0.75))
                         }
                     }

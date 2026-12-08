@@ -123,17 +123,20 @@ struct WebShell: PlatformRepresentable {
         let tint = """
         (function(){
           var last='';
-          function rgb(c){var m=/rgba?\\(([^)]+)\\)/.exec(c||'');if(!m)return null;var p=m[1].split(',').map(parseFloat);
-            if(p.length>3&&p[3]<0.9)return null;return p;}
+          function rgb(c){var m=/rgba?\\(([^)]+)\\)/.exec(c||'');if(!m)return null;var p=m[1].split(/[,\\/ ]+/).map(parseFloat);
+            if(p.length<4||isNaN(p[3]))p[3]=1;return p;}
           function pick(){
-            var els=document.elementsFromPoint(innerWidth/2,2);
+            var els=document.elementsFromPoint(innerWidth/2,2),over=[];
             for(var i=0;i<els.length;i++){
               var s=getComputedStyle(els[i]);
               if(parseFloat(s.opacity)<0.9||s.visibility==='hidden')continue;
               if(els[i].getBoundingClientRect().width<innerWidth-2)continue;   // cards and buttons are not the page
               var g=/gradient\\(.*?(rgba?\\([^)]+\\))/.exec(s.backgroundImage||'');
               var p=(g&&rgb(g[1]))||rgb(s.backgroundColor);
-              if(p)return p;
+              if(!p||p[3]<0.05)continue;
+              if(p[3]<0.9){over.push(p);continue;}            // a dimming layer (sheet or dialog backdrop)
+              for(var k=over.length-1;k>=0;k--){var o=over[k],a=o[3];p=[o[0]*a+p[0]*(1-a),o[1]*a+p[1]*(1-a),o[2]*a+p[2]*(1-a),1];}
+              return p.map(Math.round);
             }
             return null;
           }
@@ -215,7 +218,8 @@ struct WebShell: PlatformRepresentable {
                 // Math Learn round progress, shown in the in-app island at the top of the screen.
                 if (m["on"] as? Bool) == true {
                     state.island = IslandInfo(inRound: true, title: str("title") ?? "Math Learn", progress: min(max(num("progress"), 0), 1),
-                                              points: Int(num("points")), streak: Int(num("streak")), result: str("result") ?? "")
+                                              points: Int(num("points")), streak: Int(num("streak")),
+                                              stats: (m["stats"] as? Bool) ?? true, result: str("result") ?? "")
                 } else {
                     state.island = IslandInfo()
                 }
