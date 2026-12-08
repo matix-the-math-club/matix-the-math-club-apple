@@ -15,8 +15,6 @@ struct MatixApp: App {
         WindowGroup {
             RootView(shell: shell)
                 .onAppear { AppDelegate.shell = shell }
-                // matix://open/learn from the Dynamic Island just brings the app forward on the round.
-                .onOpenURL { _ in }
         }
         .onChange(of: phase) { _, now in
             MatixNotify.setForeground(now == .active)
@@ -48,6 +46,9 @@ struct RootView: View {
                 .ignoresSafeArea(.container, edges: .bottom)
             if shell.loading { Splash().transition(.opacity) }
             if shell.failed { LoadError { shell.reload() }.transition(.opacity) }
+            #if os(iOS)
+            InAppIsland(shell: shell)
+            #endif
         }
         .animation(.easeOut(duration: 0.25), value: shell.loading)
         .animation(.easeOut(duration: 0.25), value: shell.failed)
@@ -122,8 +123,6 @@ final class AppDelegate: NSObject, PlatformAppDelegate, UNUserNotificationCenter
     func application(_ application: UIApplication, didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]? = nil) -> Bool {
         start(); return true
     }
-    /// Closing Matix removes its Dynamic Island.
-    func applicationWillTerminate(_ application: UIApplication) { Task { @MainActor in LivePractice.end() } }
     #else
     func applicationDidFinishLaunching(_ notification: Notification) { start() }
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool { true }

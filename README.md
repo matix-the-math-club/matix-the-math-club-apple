@@ -7,9 +7,8 @@ the Android app: the same Matix app content, inside a native Swift shell.
 
 | Folder | What it is |
 | --- | --- |
-| `Matix/` | The app. `MatixApp.swift` (start-up, Liquid Glass screens), `WebShell.swift` (the web view and the bridge to the page), `AppScheme.swift` (serves the bundled app offline), `MatixNotify.swift` (Math Chat notifications), `LivePractice.swift` (starts the Dynamic Island activity). |
-| `MatixWidgets/` | The Dynamic Island / Lock Screen view for a Math Learn round (iPhone only). |
-| `Shared/` | Code used by both the app and the widget. |
+| `Matix/` | The app. `MatixApp.swift` (start-up, Liquid Glass screens), `WebShell.swift` (the web view and the bridge to the page), `AppScheme.swift` (serves the bundled app offline), `MatixNotify.swift` (Math Chat notifications), `InAppIsland.swift` (Matix's own island at the top of the screen). |
+| 
 | `Web/` | The app content, copied from the Android repo. Do not edit here. |
 | `Config/` | Info.plist files and the Mac sandbox entitlements. |
 

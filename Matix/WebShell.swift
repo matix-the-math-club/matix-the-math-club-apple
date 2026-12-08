@@ -17,6 +17,8 @@ final class ShellState: ObservableObject {
     /// The page's own background colour, used for the areas around it (status bar, home indicator).
     @Published var pageColor: Color = .black
     @Published var pageIsLight = false
+    /// What the in-app island at the top of the screen shows.
+    @Published var island = IslandInfo()
     weak var webView: WKWebView?
     /// A chat to open once the page is ready (from tapping a notification).
     var pendingOpenChat: String?
@@ -155,7 +157,7 @@ struct WebShell: PlatformRepresentable {
             func num(_ key: String) -> Double { (m[key] as? NSNumber)?.doubleValue ?? 0 }
 
             switch type {
-            case "hello": state.pageSaidHello(); LivePractice.idle()
+            case "hello": state.pageSaidHello()
             case "state": state.sendNotifyState("state")
             case "ask":
                 Task {
@@ -171,12 +173,12 @@ struct WebShell: PlatformRepresentable {
                     MatixNotify.showChat(from: from, name: str("name") ?? from, title: str("title"), body: str("body"))
                 }
             case "live":
-                // Math Learn round progress, shown in the Dynamic Island (iPhone only).
+                // Math Learn round progress, shown in the in-app island at the top of the screen.
                 if (m["on"] as? Bool) == true {
-                    LivePractice.update(title: str("title") ?? "Math Learn", progress: num("progress"),
-                                        points: Int(num("points")), streak: Int(num("streak")), result: str("result") ?? "")
+                    state.island = IslandInfo(inRound: true, title: str("title") ?? "Math Learn", progress: min(max(num("progress"), 0), 1),
+                                              points: Int(num("points")), streak: Int(num("streak")), result: str("result") ?? "")
                 } else {
-                    LivePractice.idle()
+                    state.island = IslandInfo()
                 }
             default: break
             }
