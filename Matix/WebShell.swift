@@ -267,14 +267,14 @@ enum Dialogs {
 
     static func alert(_ message: String, _ done: @escaping () -> Void) {
         guard let top else { return done() }
-        let a = UIAlertController(title: "Matix", message: message, preferredStyle: .alert)
+        let a = UIAlertController(title: "Matix the Math Club", message: message, preferredStyle: .alert)
         a.addAction(UIAlertAction(title: "OK", style: .default) { _ in done() })
         top.present(a, animated: true)
     }
 
     static func confirm(_ message: String, _ done: @escaping (Bool) -> Void) {
         guard let top else { return done(false) }
-        let a = UIAlertController(title: "Matix", message: message, preferredStyle: .alert)
+        let a = UIAlertController(title: "Matix the Math Club", message: message, preferredStyle: .alert)
         a.addAction(UIAlertAction(title: "Cancel", style: .cancel) { _ in done(false) })
         a.addAction(UIAlertAction(title: "OK", style: .default) { _ in done(true) })
         top.present(a, animated: true)
@@ -282,7 +282,7 @@ enum Dialogs {
 
     static func prompt(_ message: String, _ text: String?, _ done: @escaping (String?) -> Void) {
         guard let top else { return done(nil) }
-        let a = UIAlertController(title: "Matix", message: message, preferredStyle: .alert)
+        let a = UIAlertController(title: "Matix the Math Club", message: message, preferredStyle: .alert)
         a.addTextField { $0.text = text }
         a.addAction(UIAlertAction(title: "Cancel", style: .cancel) { _ in done(nil) })
         a.addAction(UIAlertAction(title: "OK", style: .default) { _ in done(a.textFields?.first?.text) })
@@ -290,18 +290,18 @@ enum Dialogs {
     }
     #else
     static func alert(_ message: String, _ done: @escaping () -> Void) {
-        let a = NSAlert(); a.messageText = "Matix"; a.informativeText = message
+        let a = NSAlert(); a.messageText = "Matix the Math Club"; a.informativeText = message
         a.runModal(); done()
     }
 
     static func confirm(_ message: String, _ done: @escaping (Bool) -> Void) {
-        let a = NSAlert(); a.messageText = "Matix"; a.informativeText = message
+        let a = NSAlert(); a.messageText = "Matix the Math Club"; a.informativeText = message
         a.addButton(withTitle: "OK"); a.addButton(withTitle: "Cancel")
         done(a.runModal() == .alertFirstButtonReturn)
     }
 
     static func prompt(_ message: String, _ text: String?, _ done: @escaping (String?) -> Void) {
-        let a = NSAlert(); a.messageText = "Matix"; a.informativeText = message
+        let a = NSAlert(); a.messageText = "Matix the Math Club"; a.informativeText = message
         let field = NSTextField(frame: NSRect(x: 0, y: 0, width: 260, height: 24))
         field.stringValue = text ?? ""
         a.accessoryView = field
