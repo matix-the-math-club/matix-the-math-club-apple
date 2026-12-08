@@ -26,11 +26,15 @@ struct InAppIsland: View {
     @State private var turn = 0
 
     private static let orange = Color(red: 0.976, green: 0.451, blue: 0.086)
-    private var topInset: CGFloat {
-        UIApplication.shared.connectedScenes.compactMap { ($0 as? UIWindowScene)?.keyWindow }.first?.safeAreaInsets.top ?? 0
+    var body: some View {
+        // Read the top inset from the layout (the reader itself stays inside the safe area).
+        GeometryReader { geo in
+            island(topInset: geo.safeAreaInsets.top).ignoresSafeArea()
+        }
+        .allowsHitTesting(false)
     }
 
-    var body: some View {
+    private func island(topInset: CGFloat) -> some View {
         let info = shell.island
         let hasIsland = topInset >= 51            // iPhones with a Dynamic Island
         let islandH: CGFloat = 37
@@ -38,15 +42,16 @@ struct InAppIsland: View {
         let ok = info.result == "ok"
         let tint: Color = big == .result ? (ok ? .green : .red) : InAppIsland.orange
 
-        VStack(spacing: 0) {
+        return VStack(spacing: 0) {
             ZStack(alignment: .top) {
                 // compact: sits either side of the real island
                 HStack {
-                    Ring(progress: info.progress).frame(width: 20, height: 20)
+                    Ring(progress: info.progress).frame(width: 18, height: 18)
                     Spacer()
-                    Text("🔥\(info.streak)").font(.caption.bold().monospacedDigit()).foregroundStyle(.white)
+                    Text("🔥\(info.streak)").font(.caption2.bold().monospacedDigit()).foregroundStyle(.white)
+                        .lineLimit(1).fixedSize()
                 }
-                .padding(.horizontal, 12)
+                .padding(.horizontal, 7)
                 .frame(height: islandH)
                 .opacity(!open && info.inRound ? 1 : 0)
 
@@ -76,19 +81,17 @@ struct InAppIsland: View {
                 .padding(.bottom, 14)
                 .opacity(open ? 1 : 0)
             }
-            .frame(width: open ? 340 : (info.inRound ? 236 : 126), height: open ? (hasIsland ? 104 : 68) : islandH)
+            .frame(width: open ? 340 : (info.inRound ? 168 : 126), height: open ? (hasIsland ? 104 : 68) : islandH, alignment: .top)
             .background(.black, in: RoundedRectangle(cornerRadius: open ? 36 : islandH / 2, style: .continuous))
             .overlay(RoundedRectangle(cornerRadius: open ? 36 : islandH / 2, style: .continuous)
                 .strokeBorder(tint.opacity(open ? 0.9 : 0), lineWidth: 1.5))
             .shadow(color: .black.opacity(open ? 0.35 : 0), radius: 18, y: 8)
             // hidden when there is nothing to show (and always when collapsed on phones without an island)
             .opacity(open || (info.inRound && hasIsland) ? 1 : 0)
-            .padding(.top, hasIsland ? 11 : topInset + 4)
+            .padding(.top, hasIsland ? (topInset >= 62 ? 14 : 11) : topInset + 4)
             Spacer(minLength: 0)
         }
         .frame(maxWidth: .infinity)
-        .ignoresSafeArea()
-        .allowsHitTesting(false)
         .animation(.spring(response: 0.42, dampingFraction: 0.78), value: big)
         .animation(.spring(response: 0.42, dampingFraction: 0.78), value: info.inRound)
         .onChange(of: shell.loading) { _, loading in if !loading { show(.logo, for: 2.4) } }

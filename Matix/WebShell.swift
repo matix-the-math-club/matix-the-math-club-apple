@@ -114,6 +114,10 @@ struct WebShell: PlatformRepresentable {
         // Let the page draw to the screen edges; its own CSS keeps the dock above the home indicator.
         let edges = "(function(){var v=document.querySelector('meta[name=viewport]');if(v&&!/viewport-fit/.test(v.content))v.content+=', viewport-fit=cover';})();"
         config.userContentController.addUserScript(WKUserScript(source: edges, injectionTime: .atDocumentEnd, forMainFrameOnly: true))
+
+        // Fast taps must not zoom the page: allow panning only, no double-tap or pinch zoom.
+        let noZoom = "(function(){var s=document.createElement('style');s.textContent='html{touch-action:pan-x pan-y}';document.head.appendChild(s);})();"
+        config.userContentController.addUserScript(WKUserScript(source: noZoom, injectionTime: .atDocumentEnd, forMainFrameOnly: true))
         // Tell the app the colour at the top edge of the page, so the area behind the status bar matches
         // whatever is on screen (the orange intro, a game, a light or dark page) instead of showing a bar.
         let tint = """
