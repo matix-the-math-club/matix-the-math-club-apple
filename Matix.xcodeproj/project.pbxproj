@@ -426,7 +426,7 @@
 				<key>INFOPLIST_FILE</key>
 				<string>Config/Matix-Info.plist</string>
 				<key>INFOPLIST_KEY_CFBundleDisplayName</key>
-				<string>Matix</string>
+				<string>Matix Club</string>
 				<key>INFOPLIST_KEY_LSApplicationCategoryType</key>
 				<string>public.app-category.education</string>
 				<key>INFOPLIST_KEY_NSCameraUsageDescription</key>
@@ -498,7 +498,7 @@
 				<key>INFOPLIST_FILE</key>
 				<string>Config/Matix-Info.plist</string>
 				<key>INFOPLIST_KEY_CFBundleDisplayName</key>
-				<string>Matix</string>
+				<string>Matix Club</string>
 				<key>INFOPLIST_KEY_LSApplicationCategoryType</key>
 				<string>public.app-category.education</string>
 				<key>INFOPLIST_KEY_NSCameraUsageDescription</key>
