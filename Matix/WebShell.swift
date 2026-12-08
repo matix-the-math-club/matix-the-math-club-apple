@@ -17,6 +17,8 @@ final class ShellState: ObservableObject {
     /// The page's own background colour, used for the areas around it (status bar, home indicator).
     @Published var pageColor: Color = .black
     @Published var pageIsLight = false
+    /// True once the page has reported the colour at its top edge; that then wins over its background.
+    private var hasTint = false
     /// What the in-app island at the top of the screen shows.
     @Published var island = IslandInfo()
     weak var webView: WKWebView?
@@ -56,16 +58,23 @@ final class ShellState: ObservableObject {
 
     func pageReloaded() { bridgeReady = false }
 
+    /// The colour at the top edge of what is on screen (an orange intro, a light header…), 0–255.
+    func setTint(r: Double, g: Double, b: Double) {
+        hasTint = true
+        pageColor = Color(red: r / 255, green: g / 255, blue: b / 255)
+        pageIsLight = (0.299 * r + 0.587 * g + 0.114 * b) / 255 > 0.6
+    }
+
     #if os(iOS)
     func setPageColor(_ color: UIColor?) {
-        guard let color else { return }
+        guard !hasTint, let color else { return }
         var r: CGFloat = 0, g: CGFloat = 0, b: CGFloat = 0, a: CGFloat = 0
         guard color.getRed(&r, green: &g, blue: &b, alpha: &a), a > 0.5 else { return }
         pageColor = Color(color); pageIsLight = 0.299 * r + 0.587 * g + 0.114 * b > 0.6
     }
     #else
     func setPageColor(_ color: NSColor?) {
-        guard let c = color?.usingColorSpace(.sRGB), c.alphaComponent > 0.5 else { return }
+        guard !hasTint, let c = color?.usingColorSpace(.sRGB), c.alphaComponent > 0.5 else { return }
         pageColor = Color(c)
         pageIsLight = 0.299 * c.redComponent + 0.587 * c.greenComponent + 0.114 * c.blueComponent > 0.6
     }
@@ -105,6 +114,32 @@ struct WebShell: PlatformRepresentable {
         // Let the page draw to the screen edges; its own CSS keeps the dock above the home indicator.
         let edges = "(function(){var v=document.querySelector('meta[name=viewport]');if(v&&!/viewport-fit/.test(v.content))v.content+=', viewport-fit=cover';})();"
         config.userContentController.addUserScript(WKUserScript(source: edges, injectionTime: .atDocumentEnd, forMainFrameOnly: true))
+        // Tell the app the colour at the top edge of the page, so the area behind the status bar matches
+        // whatever is on screen (the orange intro, a game, a light or dark page) instead of showing a bar.
+        let tint = """
+        (function(){
+          var last='';
+          function rgb(c){var m=/rgba?\\(([^)]+)\\)/.exec(c||'');if(!m)return null;var p=m[1].split(',').map(parseFloat);
+            if(p.length>3&&p[3]<0.9)return null;return p;}
+          function pick(){
+            var els=document.elementsFromPoint(innerWidth/2,2);
+            for(var i=0;i<els.length;i++){
+              var s=getComputedStyle(els[i]);
+              if(parseFloat(s.opacity)<0.9||s.visibility==='hidden')continue;
+              if(els[i].getBoundingClientRect().width<innerWidth-2)continue;   // cards and buttons are not the page
+              var g=/gradient\\(.*?(rgba?\\([^)]+\\))/.exec(s.backgroundImage||'');
+              var p=(g&&rgb(g[1]))||rgb(s.backgroundColor);
+              if(p)return p;
+            }
+            return null;
+          }
+          setInterval(function(){
+            try{var p=pick();if(!p)return;var k=p.slice(0,3).join(',');if(k===last)return;last=k;
+              webkit.messageHandlers.matix.postMessage(JSON.stringify({t:'tint',r:p[0],g:p[1],b:p[2]}));}catch(e){}
+          },600);
+        })();
+        """
+        config.userContentController.addUserScript(WKUserScript(source: tint, injectionTime: .atDocumentEnd, forMainFrameOnly: true))
 
         let web = WKWebView(frame: .zero, configuration: config)
         web.navigationDelegate = context.coordinator
@@ -180,6 +215,7 @@ struct WebShell: PlatformRepresentable {
                 } else {
                     state.island = IslandInfo()
                 }
+            case "tint": state.setTint(r: num("r"), g: num("g"), b: num("b"))
             default: break
             }
         }
