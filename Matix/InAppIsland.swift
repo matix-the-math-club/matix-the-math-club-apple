@@ -47,12 +47,12 @@ struct InAppIsland: View {
             ZStack(alignment: .top) {
                 // compact: sits either side of the real island
                 HStack {
-                    Ring(progress: info.progress).frame(width: 18, height: 18)
+                    Ring(progress: info.progress).frame(width: 14, height: 14)
                     Spacer()
                     Text(info.stats ? "🔥\(info.streak)" : "").font(.caption2.bold().monospacedDigit()).foregroundStyle(.white)
                         .lineLimit(1).fixedSize()
                 }
-                .padding(.horizontal, 7)
+                .padding(.horizontal, 5)
                 .frame(height: islandH)
                 .opacity(!open && info.inRound ? 1 : 0)
 
@@ -82,7 +82,7 @@ struct InAppIsland: View {
                 .padding(.bottom, 14)
                 .opacity(open ? 1 : 0)
             }
-            .frame(width: open ? 340 : (info.inRound ? 168 : 126), height: open ? (hasIsland ? 104 : 68) : islandH, alignment: .top)
+            .frame(width: open ? 340 : (info.inRound ? 164 : 126), height: open ? (hasIsland ? 104 : 68) : islandH, alignment: .top)
             .background(.black, in: RoundedRectangle(cornerRadius: open ? 36 : islandH / 2, style: .continuous))
             .overlay(RoundedRectangle(cornerRadius: open ? 36 : islandH / 2, style: .continuous)
                 .strokeBorder(tint.opacity(open ? 0.9 : 0), lineWidth: 1.5))
@@ -110,9 +110,9 @@ struct InAppIsland: View {
         let progress: Double
         var body: some View {
             ZStack {
-                Circle().stroke(.white.opacity(0.22), lineWidth: 3)
+                Circle().stroke(.white.opacity(0.22), lineWidth: 2.5)
                 Circle().trim(from: 0, to: max(progress, 0.02))
-                    .stroke(InAppIsland.orange, style: StrokeStyle(lineWidth: 3, lineCap: .round))
+                    .stroke(InAppIsland.orange, style: StrokeStyle(lineWidth: 2.5, lineCap: .round))
                     .rotationEffect(.degrees(-90))
             }
         }
