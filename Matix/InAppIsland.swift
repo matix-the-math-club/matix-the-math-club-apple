@@ -49,7 +49,7 @@ struct InAppIsland: View {
                 HStack {
                     Ring(progress: info.progress).frame(width: 18, height: 18)
                     Spacer()
-                    Text(info.stats ? "🔥\(info.streak)" : "\(Int((info.progress * 100).rounded()))%").font(.caption2.bold().monospacedDigit()).foregroundStyle(.white)
+                    Text(info.stats ? "🔥\(info.streak)" : "").font(.caption2.bold().monospacedDigit()).foregroundStyle(.white)
                         .lineLimit(1).fixedSize()
                 }
                 .padding(.horizontal, 7)
