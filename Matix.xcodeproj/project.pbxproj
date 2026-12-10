@@ -256,7 +256,7 @@
 				<key>CLANG_WARN__DUPLICATE_METHOD_MATCH</key>
 				<string>YES</string>
 				<key>CURRENT_PROJECT_VERSION</key>
-				<string>34</string>
+				<string>35</string>
 				<key>DEAD_CODE_STRIPPING</key>
 				<string>YES</string>
 				<key>DEBUG_INFORMATION_FORMAT</key>
@@ -290,7 +290,7 @@
 				<key>MACOSX_DEPLOYMENT_TARGET</key>
 				<string>14.0</string>
 				<key>MARKETING_VERSION</key>
-				<string>1.2.4</string>
+				<string>1.2.5</string>
 				<key>ONLY_ACTIVE_ARCH</key>
 				<string>YES</string>
 				<key>STRING_CATALOG_GENERATE_SYMBOLS</key>
@@ -354,7 +354,7 @@
 				<key>CLANG_WARN__DUPLICATE_METHOD_MATCH</key>
 				<string>YES</string>
 				<key>CURRENT_PROJECT_VERSION</key>
-				<string>34</string>
+				<string>35</string>
 				<key>DEAD_CODE_STRIPPING</key>
 				<string>YES</string>
 				<key>DEBUG_INFORMATION_FORMAT</key>
@@ -386,7 +386,7 @@
 				<key>MACOSX_DEPLOYMENT_TARGET</key>
 				<string>14.0</string>
 				<key>MARKETING_VERSION</key>
-				<string>1.2.4</string>
+				<string>1.2.5</string>
 				<key>STRING_CATALOG_GENERATE_SYMBOLS</key>
 				<string>YES</string>
 				<key>SWIFT_COMPILATION_MODE</key>
