@@ -63,7 +63,8 @@ private struct Splash: View {
         ZStack {
             Color.black.ignoresSafeArea()
             VStack(spacing: 18) {
-                Text("MATIX").font(.system(size: 34, weight: .black, design: .rounded)).tracking(4)
+                Image("Logo").resizable().frame(width: 96, height: 96)
+                    .clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
                 ProgressView().controlSize(.large)
             }
             .padding(34)
