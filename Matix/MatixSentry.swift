@@ -35,6 +35,13 @@ enum MatixSentry {
         }
         // One tag for the iPhone and Mac app (the web layer uses apple-webview); Sentry's os context says which.
         SentrySDK.configureScope { scope in scope.setTag(value: "apple", key: "platform") }
+        // TEMPORARY (MAT-24 check): a debug build sends one test event, once per install. Remove after the check.
+        #if DEBUG
+        if !UserDefaults.standard.bool(forKey: "mx_sentry_test_sent") {
+            SentrySDK.capture(message: "matix apple test")
+            UserDefaults.standard.set(true, forKey: "mx_sentry_test_sent")
+        }
+        #endif
     }
 
     // MARK: privacy filter
