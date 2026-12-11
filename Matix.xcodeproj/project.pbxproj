@@ -10,6 +10,13 @@
 	<string>77</string>
 	<key>objects</key>
 	<dict>
+		<key>AA00000000000000000000C0</key>
+		<dict>
+			<key>isa</key>
+			<string>PBXBuildFile</string>
+			<key>productRef</key>
+			<string>AA00000000000000000000C2</string>
+		</dict>
 		<key>AA0000000000000000000001</key>
 		<dict>
 			<key>fileRef</key>
@@ -66,7 +73,9 @@
 			<key>buildActionMask</key>
 			<string>2147483647</string>
 			<key>files</key>
-			<array/>
+			<array>
+				<string>AA00000000000000000000C0</string>
+			</array>
 			<key>isa</key>
 			<string>PBXFrameworksBuildPhase</string>
 			<key>runOnlyForDeploymentPostprocessing</key>
@@ -107,6 +116,10 @@
 			<string>PBXNativeTarget</string>
 			<key>name</key>
 			<string>Matix</string>
+			<key>packageProductDependencies</key>
+			<array>
+				<string>AA00000000000000000000C2</string>
+			</array>
 			<key>productName</key>
 			<string>Matix</string>
 			<key>productReference</key>
@@ -168,6 +181,10 @@
 			<string>AA0000000000000000000050</string>
 			<key>minimizedProjectReferenceProxies</key>
 			<string>1</string>
+			<key>packageReferences</key>
+			<array>
+				<string>AA00000000000000000000C1</string>
+			</array>
 			<key>preferredProjectObjectVersion</key>
 			<string>77</string>
 			<key>productRefGroup</key>
@@ -208,6 +225,29 @@
 			<string>Release</string>
 			<key>isa</key>
 			<string>XCConfigurationList</string>
+		</dict>
+		<key>AA00000000000000000000C1</key>
+		<dict>
+			<key>isa</key>
+			<string>XCRemoteSwiftPackageReference</string>
+			<key>repositoryURL</key>
+			<string>https://github.com/getsentry/sentry-cocoa</string>
+			<key>requirement</key>
+			<dict>
+				<key>kind</key>
+				<string>upToNextMajorVersion</string>
+				<key>minimumVersion</key>
+				<string>9.37.0</string>
+			</dict>
+		</dict>
+		<key>AA00000000000000000000C2</key>
+		<dict>
+			<key>isa</key>
+			<string>XCSwiftPackageProductDependency</string>
+			<key>package</key>
+			<string>AA00000000000000000000C1</string>
+			<key>productName</key>
+			<string>Sentry</string>
 		</dict>
 		<key>AA0000000000000000000080</key>
 		<dict>
