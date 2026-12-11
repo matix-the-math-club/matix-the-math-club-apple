@@ -33,12 +33,8 @@ enum MatixSentry {
             o.beforeSend = { event in scrubEvent(event) }
             o.beforeBreadcrumb = { crumb in scrubCrumb(crumb) }
         }
-        #if os(iOS)
-        let place = "ios"
-        #else
-        let place = "macos"
-        #endif
-        SentrySDK.configureScope { scope in scope.setTag(value: place, key: "platform") }
+        // One tag for the iPhone and Mac app (the web layer uses apple-webview); Sentry's os context says which.
+        SentrySDK.configureScope { scope in scope.setTag(value: "apple", key: "platform") }
     }
 
     // MARK: privacy filter
