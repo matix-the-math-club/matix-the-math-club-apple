@@ -296,7 +296,7 @@
 				<key>CLANG_WARN__DUPLICATE_METHOD_MATCH</key>
 				<string>YES</string>
 				<key>CURRENT_PROJECT_VERSION</key>
-				<string>43</string>
+				<string>44</string>
 				<key>DEAD_CODE_STRIPPING</key>
 				<string>YES</string>
 				<key>DEBUG_INFORMATION_FORMAT</key>
@@ -394,7 +394,7 @@
 				<key>CLANG_WARN__DUPLICATE_METHOD_MATCH</key>
 				<string>YES</string>
 				<key>CURRENT_PROJECT_VERSION</key>
-				<string>43</string>
+				<string>44</string>
 				<key>DEAD_CODE_STRIPPING</key>
 				<string>YES</string>
 				<key>DEBUG_INFORMATION_FORMAT</key>
