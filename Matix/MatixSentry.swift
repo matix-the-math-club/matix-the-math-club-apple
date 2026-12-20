@@ -16,7 +16,7 @@ enum MatixSentry {
     static func start() {
         SentrySDK.start { o in
             o.dsn = dsn
-            o.releaseName = "matix@1.2.6+38"
+            o.releaseName = "matix@1.2.6+40"
             o.environment = "production"
             o.sendDefaultPii = false
             o.sampleRate = 1.0
