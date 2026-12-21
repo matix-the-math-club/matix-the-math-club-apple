@@ -58,6 +58,12 @@ final class ShellState: ObservableObject {
 
     func pageReloaded() { bridgeReady = false }
 
+    /// 1.2.8: the same as Android's onTrimMemory / onResume (js/matix-memory.js). While Matix is hidden, or when
+    /// the system is short of memory, the page lets go of lesson video decoders and spare 3D renderers; they come
+    /// back at the same second when Matix is on screen again. Nothing is reloaded.
+    func trimMemory() { webView?.evaluateJavaScript("try{window.mxMemory&&mxMemory.trim();}catch(e){}") }
+    func restoreMemory() { webView?.evaluateJavaScript("try{window.mxMemory&&mxMemory.restore();}catch(e){}") }
+
     /// The colour at the top edge of what is on screen (an orange intro, a light header…), 0–255.
     func setTint(r: Double, g: Double, b: Double) {
         hasTint = true

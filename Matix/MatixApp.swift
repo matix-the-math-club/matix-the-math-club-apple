@@ -18,10 +18,15 @@ struct MatixApp: App {
         WindowGroup {
             RootView(shell: shell)
                 .onAppear { AppDelegate.shell = shell }
+                #if os(iOS)
+                // iOS is short of memory: the page lets go of what it can rebuild (js/matix-memory.js)
+                .onReceive(NotificationCenter.default.publisher(for: UIApplication.didReceiveMemoryWarningNotification)) { _ in shell.trimMemory() }
+                #endif
         }
         .onChange(of: phase) { _, now in
             MatixNotify.setForeground(now == .active)
-            if now == .active { shell.sendNotifyState("resume") } else { MatixNotify.schedule() }
+            if now == .active { shell.sendNotifyState("resume"); shell.restoreMemory() } else { MatixNotify.schedule() }
+            if now == .background { shell.trimMemory() }
         }
         #if os(macOS)
         .defaultSize(width: 1180, height: 780)
