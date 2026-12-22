@@ -14,12 +14,13 @@ import AppKit
 /// encrypted, so a notification only says who wrote, never what they wrote.
 ///  - App open: the web code watches the pings and asks us to show a notification.
 ///  - App closed (iPhone/iPad): a background refresh checks the pings now and then.
+/// On January 1 the same refresh also checks if an owner is on during the New Year event (1.2.9, MAT-70).
 enum MatixNotify {
     static let openChatKey = "matix_open_chat"
     static let refreshTask = "com.matixthemathclub.matix.pings"
     private static let db = "https://matix-1d538-default-rtdb.firebaseio.com"
     private static let store = UserDefaults.standard
-    private static let kUser = "notify_user", kSeen = "notify_seen_at", kForeground = "notify_foreground"
+    private static let kUser = "notify_user", kSeen = "notify_seen_at", kForeground = "notify_foreground", kOwnerTold = "notify_owner_told"
 
     static func allowed() async -> Bool {
         let s = await UNUserNotificationCenter.current().notificationSettings().authorizationStatus
@@ -70,6 +71,26 @@ enum MatixNotify {
         UNUserNotificationCenter.current().add(UNNotificationRequest(identifier: "chat:\(from)", content: content, trigger: nil))
     }
 
+    /// January 1 only: one tiny read, and at most one notification every 3 hours.
+    static func checkOwner() async {
+        let day = Calendar(identifier: .gregorian).dateComponents([.month, .day], from: Date())
+        guard day.month == 1, day.day == 1, let user = store.string(forKey: kUser), !store.bool(forKey: kForeground) else { return }
+        let now = Date().timeIntervalSince1970 * 1000
+        guard now - store.double(forKey: kOwnerTold) > 3 * 3_600_000, await allowed(),
+              let url = URL(string: "\(db)/events/nyowner.json") else { return }
+        var request = URLRequest(url: url)
+        request.timeoutInterval = 10
+        guard let (data, response) = try? await URLSession.shared.data(for: request),
+              (response as? HTTPURLResponse)?.statusCode == 200,
+              let owner = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+              owner["by"] as? String != user,
+              let at = (owner["at"] as? NSNumber)?.doubleValue, now - at < 10 * 60_000 else { return }
+        store.set(now, forKey: kOwnerTold)
+        // "matix-event": the page opens the live event for this sender
+        showChat(from: "matix-event", name: "Matix", title: "👑 THE OWNER IS ON",
+                 body: "Play the live event to get special stuff like bonus points and other stuff!")
+    }
+
     /// Reads the pings once and notifies about anything newer than what was already seen.
     @discardableResult
     static func checkPings() async -> Bool {
@@ -100,7 +121,10 @@ enum MatixNotify {
         #if os(iOS)
         BGTaskScheduler.shared.register(forTaskWithIdentifier: refreshTask, using: nil) { task in
             schedule()
-            let work = Task { task.setTaskCompleted(success: await checkPings()) }
+            let work = Task {
+                await checkOwner()
+                task.setTaskCompleted(success: await checkPings())
+            }
             task.expirationHandler = { work.cancel() }
         }
         #endif
