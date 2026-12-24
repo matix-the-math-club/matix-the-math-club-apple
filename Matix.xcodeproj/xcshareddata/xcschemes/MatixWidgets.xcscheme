@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <Scheme
-   LastUpgradeVersion = "2720"
+   LastUpgradeVersion = "2730"
    version = "2.0">
    <BuildAction
       parallelizeBuildables = "YES"
@@ -30,6 +30,7 @@
                BuildableIdentifier = "primary"
                BlueprintIdentifier = "AA0000000000000000000040"
                BuildableName = "Matix.app"
+               BlueprintName = "Matix"
                ReferencedContainer = "container:Matix.xcodeproj">
             </BuildableReference>
          </BuildActionEntry>
@@ -61,6 +62,7 @@
             BuildableIdentifier = "primary"
             BlueprintIdentifier = "AA0000000000000000000040"
             BuildableName = "Matix.app"
+            BlueprintName = "Matix"
             ReferencedContainer = "container:Matix.xcodeproj">
          </BuildableReference>
       </BuildableProductRunnable>
@@ -96,6 +98,7 @@
             BuildableIdentifier = "primary"
             BlueprintIdentifier = "AA0000000000000000000040"
             BuildableName = "Matix.app"
+            BlueprintName = "Matix"
             ReferencedContainer = "container:Matix.xcodeproj">
          </BuildableReference>
       </BuildableProductRunnable>
