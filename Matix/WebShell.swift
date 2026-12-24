@@ -138,7 +138,8 @@ struct WebShell: PlatformRepresentable {
               if(parseFloat(s.opacity)<0.9||s.visibility==='hidden')continue;
               if(els[i].getBoundingClientRect().width<innerWidth-2)continue;   // cards and buttons are not the page
               var g=/gradient\\(.*?(rgba?\\([^)]+\\))/.exec(s.backgroundImage||'');
-              var p=(g&&rgb(g[1]))||rgb(s.backgroundColor);
+              var p=g&&rgb(g[1]),bg=rgb(s.backgroundColor);
+              if(!p||(p[3]<0.9&&bg&&bg[3]>p[3]))p=bg;         // faint dots drawn on a plain page: the page is the colour
               if(!p||p[3]<0.05)continue;
               if(p[3]<0.9){over.push(p);continue;}            // a dimming layer (sheet or dialog backdrop)
               for(var k=over.length-1;k>=0;k--){var o=over[k],a=o[3];p=[o[0]*a+p[0]*(1-a),o[1]*a+p[1]*(1-a),o[2]*a+p[2]*(1-a),1];}
