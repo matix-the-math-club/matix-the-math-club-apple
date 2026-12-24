@@ -4,13 +4,13 @@
 <dict>
 	<key>BGTaskSchedulerPermittedIdentifiers</key>
 	<array>
-		<string>com.matixthemathclub.matix.pings</string>
+		<string>com.matixthemathclub.app.pings</string>
 	</array>
 	<key>CFBundleURLTypes</key>
 	<array>
 		<dict>
 			<key>CFBundleURLName</key>
-			<string>com.matixthemathclub.matix</string>
+			<string>com.matixthemathclub.app</string>
 			<key>CFBundleURLSchemes</key>
 			<array>
 				<string>matix</string>

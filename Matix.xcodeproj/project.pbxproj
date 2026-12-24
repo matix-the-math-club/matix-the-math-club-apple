@@ -260,7 +260,7 @@
 					"$(inherited)",
 					"@executable_path/../Frameworks",
 				);
-				PRODUCT_BUNDLE_IDENTIFIER = com.matixthemathclub.matix;
+				PRODUCT_BUNDLE_IDENTIFIER = com.matixthemathclub.app;
 				PRODUCT_NAME = Matix;
 				SDKROOT = auto;
 				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator macosx";
@@ -299,7 +299,7 @@
 					"$(inherited)",
 					"@executable_path/../Frameworks",
 				);
-				PRODUCT_BUNDLE_IDENTIFIER = com.matixthemathclub.matix;
+				PRODUCT_BUNDLE_IDENTIFIER = com.matixthemathclub.app;
 				PRODUCT_NAME = Matix;
 				SDKROOT = auto;
 				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator macosx";

@@ -17,7 +17,7 @@ import AppKit
 /// On January 1 the same refresh also checks if an owner is on during the New Year event (1.2.9, MAT-70).
 enum MatixNotify {
     static let openChatKey = "matix_open_chat"
-    static let refreshTask = "com.matixthemathclub.matix.pings"
+    static let refreshTask = "com.matixthemathclub.app.pings"
     private static let db = "https://matix-1d538-default-rtdb.firebaseio.com"
     private static let store = UserDefaults.standard
     private static let kUser = "notify_user", kSeen = "notify_seen_at", kForeground = "notify_foreground", kOwnerTold = "notify_owner_told"
