@@ -11,8 +11,8 @@ struct MatixApp: App {
     @StateObject private var shell = ShellState()
     @Environment(\.scenePhase) private var phase
 
-    /// The error reporters start first, before any window, so they see launch crashes (MatixErrors.swift: PostHog, MatixSentry.swift: Sentry).
-    init() { MatixErrors.start(); MatixSentry.start() }
+    /// The crash reporter starts first, before any window, so it sees launch crashes (MatixErrors.swift).
+    init() { MatixErrors.start() }
 
     var body: some Scene {
         WindowGroup {
