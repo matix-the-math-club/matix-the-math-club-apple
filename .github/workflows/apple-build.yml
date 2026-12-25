@@ -19,26 +19,29 @@ concurrency:
 
 jobs:
   build:
-    name: Build ${{ matrix.name }}
+    # One GitHub Mac builds both, one after the other: a second Mac often never becomes free.
+    name: Build iPhone, iPad and Mac
     runs-on: xcode-27
     timeout-minutes: 30
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - { name: iPhone and iPad, dest: "generic/platform=iOS" }
-          - { name: Mac, dest: "generic/platform=macOS" }
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - name: Use Xcode 27.3
         run: |
           if [ -d /Applications/Xcode_27.3.app ]; then sudo xcode-select -s /Applications/Xcode_27.3.app; fi
           xcodebuild -version
-      - name: Build (Release, not signed)
+      - name: Build for iPhone and iPad (Release, not signed)
         run: |
           set -o pipefail
           xcodebuild build -project Matix.xcodeproj -scheme Matix -configuration Release \
-            -destination '${{ matrix.dest }}' -derivedDataPath build/dd CODE_SIGNING_ALLOWED=NO \
+            -destination 'generic/platform=iOS' -derivedDataPath build/dd CODE_SIGNING_ALLOWED=NO \
+            | grep -E "error:|warning: .*Matix|BUILD|Resolved|PostHog.*@|failed" | tail -60
+      - name: Build for Mac (Release, not signed)
+        if: ${{ !cancelled() }}
+        run: |
+          set -o pipefail
+          xcodebuild build -project Matix.xcodeproj -scheme Matix -configuration Release \
+            -destination 'generic/platform=macOS' -derivedDataPath build/dd CODE_SIGNING_ALLOWED=NO \
             | grep -E "error:|warning: .*Matix|BUILD|Resolved|PostHog.*@|failed" | tail -60
       - name: Exact package versions
+        if: ${{ !cancelled() }}
         run: find . -name Package.resolved -not -path '*/SourcePackages/*' -exec cat {} +
