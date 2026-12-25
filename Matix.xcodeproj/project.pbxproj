@@ -9,6 +9,7 @@
 /* Begin PBXBuildFile section */
 		AA0000000000000000000001 /* Web in Resources */ = {isa = PBXBuildFile; fileRef = AA0000000000000000000010 /* Web */; };
 		AA00000000000000000000C0 /* Sentry in Frameworks */ = {isa = PBXBuildFile; productRef = AA00000000000000000000C2 /* Sentry */; };
+		AA00000000000000000000D0 /* PostHog in Frameworks */ = {isa = PBXBuildFile; productRef = AA00000000000000000000D2 /* PostHog */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -30,6 +31,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				AA00000000000000000000C0 /* Sentry in Frameworks */,
+				AA00000000000000000000D0 /* PostHog in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -74,6 +76,7 @@
 			name = Matix;
 			packageProductDependencies = (
 				AA00000000000000000000C2 /* Sentry */,
+				AA00000000000000000000D2 /* PostHog */,
 			);
 			productName = Matix;
 			productReference = AA0000000000000000000011 /* Matix.app */;
@@ -100,6 +103,7 @@
 			minimizedProjectReferenceProxies = 1;
 			packageReferences = (
 				AA00000000000000000000C1 /* XCRemoteSwiftPackageReference "sentry-cocoa" */,
+				AA00000000000000000000D1 /* XCRemoteSwiftPackageReference "posthog-ios" */,
 			);
 			preferredProjectObjectVersion = 77;
 			productRefGroup = AA0000000000000000000051 /* Products */;
@@ -344,6 +348,17 @@
 			traits = (
 			);
 		};
+		AA00000000000000000000D1 /* XCRemoteSwiftPackageReference "posthog-ios" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/PostHog/posthog-ios";
+			requirement = {
+				kind = upToNextMajorVersion;
+				minimumVersion = 4.8.0;
+			};
+			traits = (
+				CrashReporting,
+			);
+		};
 /* End XCRemoteSwiftPackageReference section */
 
 /* Begin XCSwiftPackageProductDependency section */
@@ -351,6 +366,11 @@
 			isa = XCSwiftPackageProductDependency;
 			package = AA00000000000000000000C1 /* XCRemoteSwiftPackageReference "sentry-cocoa" */;
 			productName = Sentry;
+		};
+		AA00000000000000000000D2 /* PostHog */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = AA00000000000000000000D1 /* XCRemoteSwiftPackageReference "posthog-ios" */;
+			productName = PostHog;
 		};
 /* End XCSwiftPackageProductDependency section */
 	};

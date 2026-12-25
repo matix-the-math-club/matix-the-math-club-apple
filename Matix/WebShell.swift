@@ -216,6 +216,7 @@ struct WebShell: PlatformRepresentable {
                 }
             case "settings": MatixNotify.openSettings()
             case "user": MatixNotify.setUser(str("u"))
+            case "stats": MatixErrors.allow((m["on"] as? Bool) ?? true)
             case "seen": MatixNotify.markSeen(num("at"))
             case "notify":
                 if let from = str("from") {
