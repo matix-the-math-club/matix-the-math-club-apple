@@ -2,12 +2,12 @@ name: Apple build check (iPhone, iPad, Mac)
 
 # Compiles the app on a GitHub Mac to catch errors. It is not signed and nothing goes to Apple:
 # the version for the App Store is still archived and sent from Xcode on the owner's Mac.
-# Runs when the app's own code or project changes (not for Web/ only changes), or by hand.
+# Runs when anything that goes into the app changes (Web/ too), or by hand.
 
 on:
   push:
     branches: [main, "release-*"]
-    paths: ["Matix/**", "MatixWidgets/**", "Config/**", "Matix.xcodeproj/**", ".github/workflows/apple-build.yml"]
+    paths: ["Matix/**", "Web/**", "MatixWidgets/**", "Config/**", "Matix.xcodeproj/**", ".github/workflows/apple-build.yml"]
   workflow_dispatch: {}
 
 permissions:
