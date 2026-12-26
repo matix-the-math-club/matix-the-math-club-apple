@@ -147,9 +147,10 @@ jobs:
           SEND: ${{ inputs.send }}
         run: |
           set -o pipefail
-          umask 077
           K="$RUNNER_TEMP/AuthKey.p8"; trap 'rm -f "$K"' EXIT
-          printf '%s\n' "$KEY" > "$K"
+          # Only the key file is private. A private umask for the whole step also makes the files inside
+          # the Mac app private, and Apple refuses that.
+          (umask 077; printf '%s\n' "$KEY" > "$K")
           [ "$SEND" = true ] && DEST=upload || DEST=export
           P="$RUNNER_TEMP/export.plist"
           plutil -create xml1 "$P"
