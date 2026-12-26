@@ -1,0 +1,173 @@
+name: App Store build (iPhone, iPad, Mac)
+
+# Builds the App Store version of Matix on a GitHub Mac, with the lesson videos inside, signs it with
+# Apple's cloud signing and sends it to App Store Connect. It never asks Apple for a review and never
+# releases anything: the owner does that in App Store Connect.
+#
+# Only the owner starts it: Actions > App Store build > Run workflow.
+# A push that changes this file only tests the building part: nothing is signed and nothing is sent.
+#
+# Secrets it needs (Settings > Secrets and variables > Actions):
+#   APPLE_TEAM_ID         the 10 letters and numbers of the Apple developer team
+#   APPLE_API_ISSUER_ID   Issuer ID of the App Store Connect API key
+#   APPLE_API_KEY_ID      Key ID of that key
+#   APPLE_API_KEY_P8      all the text inside the .p8 file
+
+on:
+  workflow_dispatch:
+    inputs:
+      what:
+        description: "What to build"
+        type: choice
+        options: ["iPhone and Mac", "iPhone only", "Mac only"]
+        default: "iPhone and Mac"
+      send:
+        description: "Send it to App Store Connect (off = only test the signing)"
+        type: boolean
+        default: false
+  push:
+    branches: [main]
+    paths: [".github/workflows/app-store.yml"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: app-store
+  cancel-in-progress: false
+
+jobs:
+  build:
+    name: Build, sign and send
+    if: github.event_name == 'push' || github.actor == 'Gha15'
+    runs-on: xcode-27
+    timeout-minutes: 90
+    env:
+      IOS: ${{ inputs.what != 'Mac only' }}
+      MAC: ${{ inputs.what != 'iPhone only' }}
+    steps:
+      - name: Only from main, and only with the key
+        if: github.event_name == 'workflow_dispatch'
+        env:
+          TEAM: ${{ secrets.APPLE_TEAM_ID }}
+          ISSUER: ${{ secrets.APPLE_API_ISSUER_ID }}
+          KEY_ID: ${{ secrets.APPLE_API_KEY_ID }}
+          KEY: ${{ secrets.APPLE_API_KEY_P8 }}
+        run: |
+          [ "$GITHUB_REF" = "refs/heads/main" ] || { echo "::error::Choose the branch main."; exit 1; }
+          ok=1
+          [ -n "$TEAM" ] || { echo "::error::The secret APPLE_TEAM_ID is missing."; ok=0; }
+          [ -n "$ISSUER" ] || { echo "::error::The secret APPLE_API_ISSUER_ID is missing."; ok=0; }
+          [ -n "$KEY_ID" ] || { echo "::error::The secret APPLE_API_KEY_ID is missing."; ok=0; }
+          case "$KEY" in
+            *"BEGIN PRIVATE KEY"*"END PRIVATE KEY"*) ;;
+            *) echo "::error::The secret APPLE_API_KEY_P8 must be all the text of the .p8 file, with the BEGIN and END lines."; ok=0 ;;
+          esac
+          [ $ok = 1 ]
+
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+
+      - name: Get the lesson videos from the Android repo
+        uses: actions/checkout@v5
+        with:
+          repository: matix-the-math-club/Matix-the-Math-Club-Android
+          path: .android
+          persist-credentials: false
+          sparse-checkout: |
+            app/src/main/assets
+            vids_pack/src/main/assets/vids
+
+      - name: Put the videos in the app
+        run: |
+          set -e
+          diff -rq -x vids .android/app/src/main/assets Web || echo "::warning::Web/ is not the same as the Android repo. Run tools/sync-web.sh if this is a mistake."
+          rsync -a --delete .android/vids_pack/src/main/assets/vids/ Web/vids/
+          rm -rf .android
+          grep -oE 'vids/[A-Za-z0-9_/-]+\.(mp4|jpg|webm)' Web/js/matix-course.js | sort -u > "$RUNNER_TEMP/needed.txt"
+          [ -s "$RUNNER_TEMP/needed.txt" ]
+          while read -r f; do [ -s "Web/$f" ] || { echo "::error::Missing $f"; exit 1; }; done < "$RUNNER_TEMP/needed.txt"
+          echo "$(wc -l < "$RUNNER_TEMP/needed.txt") lesson files are in, $(du -sh Web/vids | cut -f1)"
+
+      - name: Use Xcode 27.3
+        run: |
+          if [ -d /Applications/Xcode_27.3.app ]; then sudo xcode-select -s /Applications/Xcode_27.3.app; fi
+          xcodebuild -version
+
+      - name: Build for iPhone and iPad
+        if: env.IOS == 'true'
+        run: |
+          set -o pipefail
+          # The iPhone app has no entitlements, so it can stay unsigned until the signing step.
+          xcodebuild archive -project Matix.xcodeproj -scheme Matix -configuration Release \
+            -destination 'generic/platform=iOS' -derivedDataPath build/dd -archivePath build/ios.xcarchive \
+            CODE_SIGNING_ALLOWED=NO \
+            | grep -E "error:|warning: .*Matix|ARCHIVE|failed" | tail -60
+
+      - name: Build for Mac
+        if: ${{ !cancelled() && env.MAC == 'true' }}
+        run: |
+          set -o pipefail
+          # Signed "to run locally" (-) so the sandbox entitlements are inside for the signing step.
+          xcodebuild archive -project Matix.xcodeproj -scheme Matix -configuration Release \
+            -destination 'generic/platform=macOS' -derivedDataPath build/dd -archivePath build/mac.xcarchive \
+            CODE_SIGN_STYLE=Manual CODE_SIGN_IDENTITY=- DEVELOPMENT_TEAM= PROVISIONING_PROFILE_SPECIFIER= \
+            | grep -E "error:|warning: .*Matix|ARCHIVE|failed" | tail -60
+
+      - name: Check what is inside
+        run: |
+          set -e
+          check() { # app, folder with the files, Info.plist
+            v=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$3"); b=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleVersion' "$3")
+            [ "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$3")" = com.matixthemathclub.app ]
+            [ -f "$2/PrivacyInfo.xcprivacy" ] || { echo "::error::$1 has no privacy manifest"; exit 1; }
+            [ -f "$2/Web/app.html" ] || { echo "::error::$1 has no app content"; exit 1; }
+            while read -r f; do [ -s "$2/Web/$f" ] || { echo "::error::$1 has no $f"; exit 1; }; done < "$RUNNER_TEMP/needed.txt"
+            echo "$1: **$v ($b)**, $(du -sh "$2" | cut -f1), all lesson videos inside" | tee -a "$GITHUB_STEP_SUMMARY"
+          }
+          if [ "$IOS" = true ]; then A=build/ios.xcarchive/Products/Applications/Matix.app; check "iPhone and iPad" "$A" "$A/Info.plist"; fi
+          if [ "$MAC" = true ]; then
+            A=build/mac.xcarchive/Products/Applications/Matix.app; echo >> "$GITHUB_STEP_SUMMARY"
+            check "Mac" "$A/Contents/Resources" "$A/Contents/Info.plist"
+            codesign -d --entitlements - --xml "$A" 2>/dev/null > "$RUNNER_TEMP/ent.plist"
+            for k in app-sandbox network.client device.camera device.audio-input files.user-selected.read-only; do
+              grep -q "com.apple.security.$k<" "$RUNNER_TEMP/ent.plist" || { echo "::error::The Mac app has no $k entitlement"; exit 1; }
+            done
+            echo "Mac entitlements are inside."
+          fi
+
+      - name: Sign, and send if you chose that
+        if: github.event_name == 'workflow_dispatch'
+        env:
+          TEAM: ${{ secrets.APPLE_TEAM_ID }}
+          ISSUER: ${{ secrets.APPLE_API_ISSUER_ID }}
+          KEY_ID: ${{ secrets.APPLE_API_KEY_ID }}
+          KEY: ${{ secrets.APPLE_API_KEY_P8 }}
+          SEND: ${{ inputs.send }}
+        run: |
+          set -o pipefail
+          umask 077
+          K="$RUNNER_TEMP/AuthKey.p8"; trap 'rm -f "$K"' EXIT
+          printf '%s\n' "$KEY" > "$K"
+          [ "$SEND" = true ] && DEST=upload || DEST=export
+          P="$RUNNER_TEMP/export.plist"
+          plutil -create xml1 "$P"
+          plutil -insert method -string app-store-connect "$P"
+          plutil -insert destination -string "$DEST" "$P"
+          plutil -insert signingStyle -string automatic "$P"
+          plutil -insert teamID -string "$TEAM" "$P"
+          plutil -insert uploadSymbols -bool true "$P"
+          plutil -insert manageAppVersionAndBuildNumber -bool false "$P"
+          bad=0
+          go() { # name, archive
+            if xcodebuild -exportArchive -archivePath "$2" -exportPath "build/out-$1" -exportOptionsPlist "$P" \
+              -allowProvisioningUpdates -authenticationKeyPath "$K" -authenticationKeyID "$KEY_ID" -authenticationKeyIssuerID "$ISSUER" 2>&1 \
+              | grep -E "error|warning|EXPORT|Upload|Progress" | tail -40
+            then [ "$SEND" = true ] && r="signed and sent to App Store Connect" || r="signing works, nothing was sent"
+            else r="did not work, see the log"; bad=1; fi
+            printf '\n%s: %s\n' "$1" "$r" | tee -a "$GITHUB_STEP_SUMMARY"
+          }
+          if [ "$IOS" = true ]; then go iPhone build/ios.xcarchive; fi
+          if [ "$MAC" = true ]; then go Mac build/mac.xcarchive; fi
+          exit $bad

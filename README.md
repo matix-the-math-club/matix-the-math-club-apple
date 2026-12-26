@@ -26,3 +26,14 @@ tools/sync-web.sh --videos   # also the lesson videos (large, not stored in git)
 Needs Xcode 26 or later. Open `Matix.xcodeproj`, pick your team under Signing, then choose
 an iPhone, an iPad or "My Mac" and press Run. Runs on iOS 17+ and macOS 14+; Liquid Glass
 appears on iOS 26 / macOS 26 and later.
+
+## The App Store version
+
+**From GitHub:** Actions → *App Store build (iPhone, iPad, Mac)* → **Run workflow**. It adds the lesson
+videos from the Android repo, builds, signs with Apple's cloud signing and, if you turn on *Send it to
+App Store Connect*, sends the build. Asking Apple for a review stays in App Store Connect. The four
+secrets it needs are listed at the top of `.github/workflows/app-store.yml`.
+
+**From a Mac:** run `sh tools/sync-web.sh --videos` first (the Android repo has to be in the folder next
+to this one). The lesson videos are not in this repo, so without it the app has no videos. Then archive
+in Xcode.
