@@ -1,0 +1,67 @@
+name: App Store (send to review)
+
+# Sends the version in the project to Apple's review. When Apple says yes, it goes to EVERYONE by itself.
+# It never starts by itself. Only the owner starts it: Actions > App Store (send to review) > Run workflow.
+# "App Store build" must have uploaded this build first. The notes come from release-notes.md in the Android repo.
+# It uses the same secrets as "App Store build". The key needs the role App Manager.
+
+on:
+  workflow_dispatch:
+    inputs:
+      what:
+        description: "What to do"
+        type: choice
+        options: ["Only look", "Send to review"]
+        default: "Only look"
+      where:
+        description: "Which app"
+        type: choice
+        options: ["iPhone and Mac", "iPhone only", "Mac only"]
+        default: "iPhone and Mac"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: app-store-review
+  cancel-in-progress: false
+
+jobs:
+  review:
+    name: Send to review
+    if: github.actor == 'Gha15' && github.triggering_actor == 'Gha15'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Only from main
+        run: |
+          [ "$GITHUB_REF" = "refs/heads/main" ] || { echo "::error::Choose the branch main."; exit 1; }
+
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            Matix.xcodeproj/project.pbxproj
+            tools
+          sparse-checkout-cone-mode: false
+
+      - name: Get the notes from the Android repo
+        uses: actions/checkout@v5
+        with:
+          repository: matix-the-math-club/Matix-the-Math-Club-Android
+          path: .android
+          persist-credentials: false
+          sparse-checkout: release-notes.md
+          sparse-checkout-cone-mode: false
+
+      - name: App Store Connect
+        env:
+          ISSUER: ${{ secrets.APPLE_API_ISSUER_ID }}
+          KEY_ID: ${{ secrets.APPLE_API_KEY_ID }}
+          KEY: ${{ secrets.APPLE_API_KEY_P8 }}
+          WHAT: ${{ inputs.what }}
+          WHERE: ${{ inputs.where }}
+        run: |
+          [ "$WHAT" = "Send to review" ] && MODE=send || MODE=look
+          case "$WHERE" in "iPhone only") export PLATFORMS=IOS ;; "Mac only") export PLATFORMS=MAC_OS ;; *) export PLATFORMS="IOS MAC_OS" ;; esac
+          python3 tools/appstore_review.py "$MODE" .android/release-notes.md
