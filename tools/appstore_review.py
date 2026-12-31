@@ -96,6 +96,12 @@ def one(app, platform, name, number, notes, send):
                    "filter[state]": "READY_FOR_REVIEW,WAITING_FOR_REVIEW,IN_REVIEW,UNRESOLVED_ISSUES"})["data"]
     if any(s["attributes"]["state"] != "READY_FOR_REVIEW" for s in waiting):
         raise No("Something is already in review, or Apple asked a question. Look in App Store Connect first.")
+    if builds[0]["attributes"]["usesNonExemptEncryption"] is None:
+        # A legal answer, so the owner picks it when starting the button. It is never filled in by itself.
+        if os.environ.get("NO_EXPORT_PAPERS") != "yes":
+            raise No("Apple asks about encryption for this build. Answer it in App Store Connect, or pick the answer on the button.")
+        call("PATCH", f"/builds/{builds[0]['id']}", {"type": "builds", "id": builds[0]["id"],
+                                                     "attributes": {"usesNonExemptEncryption": False}})
     same = [v for v in versions if v["attributes"]["appStoreState"] in ("PREPARE_FOR_SUBMISSION", "DEVELOPER_REJECTED")]
     want = {"versionString": name, "releaseType": "AFTER_APPROVAL"}
     if same:

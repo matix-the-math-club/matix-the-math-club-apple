@@ -18,6 +18,11 @@ on:
         type: choice
         options: ["iPhone and Mac", "iPhone only", "Mac only"]
         default: "iPhone and Mac"
+      encryption:
+        description: "Does it use encryption that needs export papers?"
+        type: choice
+        options: ["Already answered", "No, same as before"]
+        default: "Already answered"
 
 permissions:
   contents: read
@@ -61,6 +66,7 @@ jobs:
           KEY: ${{ secrets.APPLE_API_KEY_P8 }}
           WHAT: ${{ inputs.what }}
           WHERE: ${{ inputs.where }}
+          NO_EXPORT_PAPERS: ${{ inputs.encryption == 'No, same as before' && 'yes' || 'no' }}
         run: |
           [ "$WHAT" = "Send to review" ] && MODE=send || MODE=look
           case "$WHERE" in "iPhone only") export PLATFORMS=IOS ;; "Mac only") export PLATFORMS=MAC_OS ;; *) export PLATFORMS="IOS MAC_OS" ;; esac
