@@ -85,6 +85,9 @@ def one(app, platform, name, number, notes, send):
                                        "filter[preReleaseVersion.platform]": platform, "limit": 1})["data"]
     state = builds[0]["attributes"]["processingState"] if builds else "not there yet"
     say(f"{label}: build {name} ({number}) is {state}")
+    for b in call("GET", "/builds", **{"filter[app]": app, "filter[preReleaseVersion.platform]": platform,
+                                      "sort": "-uploadedDate", "limit": 4})["data"]:
+        say(f"{label}: build {b['attributes']['version']}, encryption answer: {b['attributes']['usesNonExemptEncryption']}")
     if not send:
         return
     if state != "VALID":
